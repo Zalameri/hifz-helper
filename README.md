@@ -22,10 +22,11 @@ spaced repetition. Your data stays on your phone: there is no server, no account
 - **Demo data:** one tap fills a sample plan so you can see the app working.
 
 ## Run it
-No build step and no dependencies.
+No build step; the app itself has no dependencies (Playwright is a dev dependency used only by the browser test).
 ```bash
 npm start            # serves the folder at http://localhost:8080 (needs python3)
 npm test             # 33 tests with the built-in Node test runner (Node 20+)
+npm ci && npx playwright install chromium && npm run e2e   # browser smoke test at 390px (needs Chromium)
 ```
 Any static file server works; the app is plain ES modules.
 
@@ -51,4 +52,4 @@ State shape (version 1): `{ settings, queue[], cards{idâ†’SM-2 card}, log{dateâ†
 - No reminders/notifications yet (the app must be opened to see today's list).
 - The ayah counts follow the common Madinah mushaf numbering; check against your own mushaf if it differs.
 - Single plan per device; no sync between devices (use export/import).
-- Tested with the Node test runner and one manual headless-Chromium run at 390 px width; no browser E2E suite in CI yet.
+- Tested with the Node test runner and one manual headless-Chromium run at 390 px width; plus a Playwright smoke test (`e2e/smoke.mjs`: load demo, rate a review, progress screen, reload keeps state, no horizontal scroll, no console errors) that runs in CI. It is a smoke test, not full coverage.

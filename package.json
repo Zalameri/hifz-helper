@@ -6,7 +6,13 @@
   "description": "Offline-first PWA that plans and schedules Quran memorisation and revision with spaced repetition",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "start": "python3 -m http.server 8080"
+    "start": "python3 -m http.server 8080",
+    "e2e": "node e2e/smoke.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
 }

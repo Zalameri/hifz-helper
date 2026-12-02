@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
+import { SURAHS } from '../src/surahs.js';
+import { demoState } from '../src/demo.js';
+
+const D = '2026-12-02';
+
+test('splitSurah covers every ayah exactly once for all surahs and sizes', () => {
+  for (const size of [3, 5, 7, 10]) {
+    for (let s = 1; s <= 114; s++) {
+      const units = splitSurah(s, size);
+      assert.equal(units[0].from, 1);
+      assert.equal(units.at(-1).to, SURAHS[s - 1][1]);
+      for (let i = 1; i < units.length; i++) assert.equal(units[i].from, units[i - 1].to + 1);
+    }
+  }
+});
+test('short surah stays one unit; tiny tail merges', () => {
+  assert.equal(splitSurah(112, 5).length, 1); // 4 ayahs
+  const f = splitSurah(1, 5); // 7 ayahs <= 7.5
+  assert.equal(f.length, 1);
+  const u = splitSurah(78, 5); // 40 ayahs -> 8 units
+  assert.equal(u.length, 8);
+  const merged = splitSurah(79, 10); // 46 ayahs: 4 full units + tail of 6 -> kept
+  assert.equal(merged.at(-1).to, 46);
+});
+test('buildQueue desc starts with the last surah, asc with the first', () => {
+  const d = buildQueue({ firstSurah: 110, lastSurah: 114, direction: 'desc' });
+  assert.equal(d[0].surah, 114);
+  const a = buildQueue({ firstSurah: 110, lastSurah: 114, direction: 'asc' });
+  assert.equal(a[0].surah, 110);
+  assert.throws(() => buildQueue({ firstSurah: 5, lastSurah: 3 }), RangeError);
+  assert.throws(() => buildQueue({ firstSurah: 0, lastSurah: 3 }), RangeError);
+  assert.throws(() => buildQueue({ firstSurah: 1, lastSurah: 115 }), RangeError);
+});
+test('desc order keeps ayahs ascending inside a surah? no: units reversed, last unit first', () => {
+  const d = buildQueue({ firstSurah: 78, lastSurah: 78, direction: 'desc' });
+  assert.equal(d[0].to, 40);
+});
+test('session offers new units up to newPerDay and none after learning', () => {
+  let s = createState({ firstSurah: 112, lastSurah: 114, direction: 'desc', today: D });
+  let sess = buildSession(s, D);
+  assert.equal(sess.newUnits.length, 1);
+  assert.equal(unitLabel(sess.newUnits[0]), 'الناس 1–6');
+  s = markMemorised(s, sess.newUnits[0], D);
+  assert.equal(buildSession(s, D).newUnits.length, 0);
+  assert.equal(buildSession(s, D).reviews.length, 0);
+});
+test('memorised unit comes back for review tomorrow', () => {
+  let s = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  s = markMemorised(s, buildSession(s, D).newUnits[0], D);
+  const tomorrow = buildSession(s, '2026-12-03');
+  assert.equal(tomorrow.reviews.length, 1);
+});
+test('markMemorised twice is idempotent', () => {
+  let s = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  const u = s.queue[0];
+  s = markMemorised(s, u, D);
+  const again = markMemorised(s, u, D);
+  assert.equal(again, s);
+  assert.equal(s.log[D].new, 1);
+});
+test('review backlog blocks new memorisation', () => {
+  let s = createState({ firstSurah: 78, lastSurah: 114, today: D, settings: { backlogLimit: 3 } });
+  for (const u of s.queue.slice(0, 5)) s = markMemorised(s, u, '2026-11-20');
+  const sess = buildSession(s, D);
+  assert.equal(sess.backlog, 5);
+  assert.equal(sess.newBlocked, true);
+  assert.equal(sess.newUnits.length, 0);
+});
+test('reviews are capped and the most overdue come first', () => {
+  let s = createState({ firstSurah: 78, lastSurah: 114, today: D, settings: { maxReviews: 2, backlogLimit: 99 } });
+  s = markMemorised(s, s.queue[0], '2026-11-10');
+  s = markMemorised(s, s.queue[1], '2026-11-01');
+  s = markMemorised(s, s.queue[2], '2026-11-20');
+  const r = buildSession(s, D).reviews;
+  assert.equal(r.length, 2);
+  assert.equal(r[0].id, unitId(s.queue[1]));
+});
+test('grading a review reschedules it and logs it', () => {
+  let s = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  const u = s.queue[0];
+  s = markMemorised(s, u, D);
+  s = gradeReview(s, unitId(u), 4, '2026-12-03');
+  assert.equal(s.cards[unitId(u)].due, '2026-12-04');
+  assert.equal(s.log['2026-12-03'].reviews, 1);
+  assert.throws(() => gradeReview(s, 'nope', 4, D));
+});
+test('streak counts consecutive days and survives an unfinished today', () => {
+  const log = { '2026-12-01': { new: 1, reviews: 0 }, '2026-11-30': { new: 0, reviews: 2 }, '2026-11-28': { new: 1, reviews: 0 } };
+  assert.equal(streak(log, '2026-12-02'), 2);
+  assert.equal(streak({ ...log, '2026-12-02': { new: 0, reviews: 1 } }, '2026-12-02'), 3);
+  assert.equal(streak(log, '2026-12-05'), 0);
+  assert.equal(streak({}, D), 0);
+});
+test('progress numbers are consistent', () => {
+  let s = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  assert.equal(progress(s, D).percent, 0);
+  s = markMemorised(s, s.queue[0], D);
+  const p = progress(s, D);
+  assert.equal(p.units, 1);
+  assert.equal(p.ayahs, 6);
+  assert.equal(p.totalAyahs, 15);
+  assert.equal(p.percent, 40);
+});
+test('demo state is valid and has reviews due today', () => {
+  const s = demoState(D);
+  assert.ok(Object.keys(s.cards).length > 5);
+  assert.ok(buildSession(s, D).reviews.length > 0);
+  assert.ok(progress(s, D).streak > 0);
+});

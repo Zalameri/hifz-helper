@@ -1,2 +1,54 @@
-# hifz-helper
-Offline-first Arabic PWA that plans Quran memorisation and schedules revision with spaced repetition (SM-2). Vanilla JavaScript, 33 tests.
+# مساعد الحفظ · Hifz Helper
+
+An offline-first, Arabic-first web app (installable PWA) that plans Quran memorisation and schedules revision with
+spaced repetition. Your data stays on your phone: there is no server, no account and no network call.
+
+> It is an organising tool only. It does **not** contain Quran text (memorise from the mushaf) and it does not replace a
+> teacher who corrects recitation.
+
+![Today screen](docs/screenshot-today.png)
+
+## What it does
+- **Plan:** choose a range of surahs (for example 78–114, juz' amma, starting from An-Nas) and a unit size (default 5 ayat).
+  Surahs are split into units that never cross a surah boundary.
+- **Today:** new units to memorise (default 1 a day) and the units due for revision. After reciting from memory you rate
+  yourself: forgot / hard / good / excellent.
+- **Spaced repetition:** a modified SM-2 schedule (`src/sm2.js`): 1 day, 3 days, then interval × ease. Because memorised Quran
+  needs closer revision than ordinary flashcards, intervals are capped at 30 days.
+- **Overload guard:** if more than 10 units are waiting for revision, new memorisation is paused for the day so old material
+  is not lost (`buildSession` in `src/plan.js`).
+- **Progress:** percentage of ayat in the plan, streak of consecutive active days, overdue and weak units.
+- **Backup:** export/import the state as JSON from Settings.
+- **Demo data:** one tap fills a sample plan so you can see the app working.
+
+## Run it
+No build step and no dependencies.
+```bash
+npm start            # serves the folder at http://localhost:8080 (needs python3)
+npm test             # 33 tests with the built-in Node test runner (Node 20+)
+```
+Any static file server works; the app is plain ES modules.
+
+## Install on your phone
+Open the hosted/served page in the browser, then Android: menu → *Add to Home screen*; iPhone: Share → *Add to Home Screen*.
+The service worker caches the app shell so it opens offline. (A public hosting URL is not set up yet.)
+
+## Architecture
+```
+index.html, css/style.css, manifest.webmanifest, sw.js   PWA shell (RTL, 44px+ touch targets, offline cache)
+src/surahs.js   114 surahs with ayah counts (test: 6236 total)
+src/dates.js    timezone-safe YYYY-MM-DD arithmetic
+src/sm2.js      scheduling function (pure, does not mutate its input)
+src/plan.js     splitting into units, daily session, streak, progress (pure functions)
+src/store.js    localStorage persistence with safe failure + JSON export/import
+src/demo.js     sample state
+src/app.js      DOM UI; text is inserted as DOM text nodes, never as raw HTML
+tests/          surah data, SM-2, planning rules, storage, dates, PWA manifest/icons/cache list, XSS guard
+```
+State shape (version 1): `{ settings, queue[], cards{id→SM-2 card}, log{date→{new,reviews}} }`.
+
+## Known limits
+- No reminders/notifications yet (the app must be opened to see today's list).
+- The ayah counts follow the common Madinah mushaf numbering; check against your own mushaf if it differs.
+- Single plan per device; no sync between devices (use export/import).
+- Tested with the Node test runner and one manual headless-Chromium run at 390 px width; no browser E2E suite in CI yet.

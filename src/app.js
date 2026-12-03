@@ -3,6 +3,7 @@ import { todayLocal } from './dates.js';
 import { createState, buildSession, markMemorised, gradeReview, progress, unitLabel } from './plan.js';
 import { loadState, saveState, clearState, exportJson, importJson } from './store.js';
 import { demoState } from './demo.js';
+import { getReminder, isReminderDue, reminderText, withReminder, normalizeTime } from './reminder.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -21,7 +22,7 @@ function el(tag, props = {}, ...kids) {
   for (const k of kids.flat()) e.append(k);
   return e;
 }
-const commit = (next) => { state = next; saveState(localStorage, state); render(); };
+const commit = (next) => { state = next; saveState(localStorage, state); render(); checkReminder(); };
 
 function surahOptions(sel, def) {
   SURAHS.forEach(([n], i) => sel.append(el('option', { value: i + 1, ...(i + 1 === def ? { selected: '' } : {}) }, `${i + 1}. ${n}`)));
@@ -78,12 +79,56 @@ function viewProgress() {
     el('div', { class: 'card' }, `بهذا الإيقاع تنتهي الخطة بعد حوالي ${p.daysToFinish} يومًا (تقدير: مع استمرار الحفظ الجديد يوميًا).`));
 }
 
+function dueCount() {
+  if (!state) return 0;
+  const s = buildSession(state, today());
+  return s.newUnits.length + s.reviews.length;
+}
+
+// يعرض التذكير مرة واحدة في اليوم عندما يكون التطبيق مفتوحًا بعد الوقت المختار.
+async function checkReminder() {
+  if (!state) return;
+  const n = dueCount();
+  try { if (navigator.setAppBadge) await (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch { /* غير مدعوم */ }
+  const now = new Date();
+  if (!isReminderDue(getReminder(state.settings), today(), now.getHours() * 60 + now.getMinutes(), n)) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  state = withReminder(state, { last: today() });
+  saveState(localStorage, state);
+  const opts = { body: reminderText(n), icon: 'icons/icon-192.png', tag: 'hifz-daily' };
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.showNotification('مساعد الحفظ', opts); else new Notification('مساعد الحفظ', opts);
+  } catch { /* تجاهل */ }
+}
+
+function reminderCard() {
+  const r = getReminder(state.settings);
+  const supported = 'Notification' in window;
+  const time = el('input', { id: 'remind-time', type: 'time', value: r.time, 'aria-label': 'وقت التذكير' });
+  time.addEventListener('change', () => { const t = normalizeTime(time.value); if (t) commit(withReminder(state, { time: t, last: '' })); });
+  const label = r.enabled ? 'إيقاف التذكير' : 'تفعيل التذكير';
+  return el('div', { class: 'card', id: 'reminder' }, el('h2', {}, 'تذكير يومي'),
+    el('p', { class: 'mut' }, supported
+      ? 'يظهر تنبيه مرة في اليوم بعد الوقت المختار إذا بقي عندك شيء. يعمل والتطبيق مفتوح أو في الخلفية، والمتصفحات لا تضمن التنبيه والتطبيق مغلق تمامًا.'
+      : 'جهازك أو متصفحك لا يدعم التنبيهات. افتحي التطبيق يوميًا وستجدين قائمة اليوم.'),
+    supported ? [el('label', {}, 'الوقت'), time,
+      el('button', { class: 'main', onclick: async () => {
+        if (!r.enabled && Notification.permission !== 'granted') {
+          const p = await Notification.requestPermission();
+          if (p !== 'granted') { alert('لم يُسمح بالتنبيهات. فعّليها من إعدادات المتصفح.'); return; }
+        }
+        commit(withReminder(state, { enabled: !r.enabled, last: '' }));
+      } }, label)] : []);
+}
+
 function viewSettings() {
   const file = el('input', { type: 'file', accept: 'application/json', 'aria-label': 'استيراد نسخة احتياطية' });
   file.addEventListener('change', async () => {
     try { commit(importJson(await file.files[0].text())); } catch { alert('الملف غير صالح'); }
   });
   return el('section', {},
+    reminderCard(),
     el('div', { class: 'card' }, el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'mut' }, 'بياناتك على هذا الجوال فقط. صدّريها لتنقليها لجهاز آخر.'),
       el('button', { class: 'main', onclick: () => {
         const a = el('a', { href: URL.createObjectURL(new Blob([exportJson(state)], { type: 'application/json' })), download: 'hifz-helper-backup.json' });
@@ -107,4 +152,7 @@ function render() {
 
 $('#tabs').addEventListener('click', (e) => { if (e.target.dataset.tab) { tab = e.target.dataset.tab; render(); } });
 render();
+checkReminder();
+setInterval(checkReminder, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminder(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -22,7 +22,9 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
-const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+await context.grantPermissions(['notifications'], { origin: url.replace(/\/$/, '') });
+const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -44,6 +46,13 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'التقدم' }).click();
   assert.ok(await page.getByText('آية في الخطة').isVisible(), 'state survives a reload (localStorage)');
+
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  await page.getByRole('button', { name: 'تفعيل التذكير' }).click();
+  await page.getByRole('button', { name: 'إيقاف التذكير' }).waitFor({ timeout: 5000 });
+  await page.reload();
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  assert.ok(await page.getByRole('button', { name: 'إيقاف التذكير' }).isVisible(), 'reminder setting survives a reload');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(overflow, false, 'no horizontal scroll at 390px');

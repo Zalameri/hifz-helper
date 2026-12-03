@@ -42,14 +42,15 @@ src/dates.js    timezone-safe YYYY-MM-DD arithmetic
 src/sm2.js      scheduling function (pure, does not mutate its input)
 src/plan.js     splitting into units, daily session, streak, progress (pure functions)
 src/store.js    localStorage persistence with safe failure + JSON export/import
+src/reminder.js daily reminder rules (pure: due time, once a day, text)
 src/demo.js     sample state
 src/app.js      DOM UI; text is inserted as DOM text nodes, never as raw HTML
-tests/          surah data, SM-2, planning rules, storage, dates, PWA manifest/icons/cache list, XSS guard
+tests/          surah data, SM-2, reminder rules, planning rules, storage, dates, PWA manifest/icons/cache list, XSS guard
 ```
 State shape (version 1): `{ settings, queue[], cards{id→SM-2 card}, log{date→{new,reviews}} }`.
 
 ## Known limits
-- No reminders/notifications yet (the app must be opened to see today's list).
+- Daily reminder (Settings tab): a notification once a day after the chosen time if work is left, plus an icon badge with the count where the device supports it. A web app cannot reliably notify while fully closed, so the reminder fires while the app is open or in the background. Needs the notification permission.
 - The ayah counts follow the common Madinah mushaf numbering; check against your own mushaf if it differs.
 - Single plan per device; no sync between devices (use export/import).
 - Tested with the Node test runner and one manual headless-Chromium run at 390 px width; plus a Playwright smoke test (`e2e/smoke.mjs`: load demo, rate a review, progress screen, reload keeps state, no horizontal scroll, no console errors) that runs in CI. It is a smoke test, not full coverage.

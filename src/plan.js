@@ -53,6 +53,14 @@ export function createState({ firstSurah, lastSurah, direction, settings = {}, t
   };
 }
 
+// يضيف سورًا جديدة في آخر الخطة الحالية دون تكرار: أي سورة موجودة في الخطة تُتجاهل.
+// لا يلمس البطاقات ولا السجل، فيبقى تقدمك كما هو. يرجع نفس الحالة لو ما بقي شيء جديد.
+export function addSurahs(state, { firstSurah, lastSurah, direction = 'desc' }) {
+  const have = new Set(state.queue.map((u) => u.surah));
+  const fresh = buildQueue({ firstSurah, lastSurah, direction, unitSize: state.settings.unitSize }).filter((u) => !have.has(u.surah));
+  return fresh.length ? { ...state, queue: [...state.queue, ...fresh] } : state;
+}
+
 export function dueCards(state, today) {
   return Object.entries(state.cards)
     .filter(([, c]) => c.due <= today)

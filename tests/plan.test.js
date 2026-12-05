@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
+import { addSurahs, splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
 import { SURAHS } from '../src/surahs.js';
 import { demoState } from '../src/demo.js';
 
@@ -109,4 +109,30 @@ test('demo state is valid and has reviews due today', () => {
   assert.ok(Object.keys(s.cards).length > 5);
   assert.ok(buildSession(s, D).reviews.length > 0);
   assert.ok(progress(s, D).streak > 0);
+});
+
+test('addSurahs appends new surahs, skips surahs already planned, keeps progress', () => {
+  let st = createState({ firstSurah: 112, lastSurah: 114, direction: 'desc', today: D });
+  st = markMemorised(st, st.queue[0], D);
+  const before = st.queue.length;
+  const next = addSurahs(st, { firstSurah: 110, lastSurah: 112, direction: 'asc' });
+  assert.deepEqual([...new Set(next.queue.slice(before).map((u) => u.surah))], [110, 111]);
+  assert.equal(next.cards, st.cards);
+  assert.equal(next.log, st.log);
+  assert.equal(next.queue.length, before + 2);
+  assert.equal(st.queue.length, before); // input not mutated
+  const ids = next.queue.map(unitId);
+  assert.equal(new Set(ids).size, ids.length);
+});
+test('addSurahs returns the same state when nothing is new and rejects bad ranges', () => {
+  const st = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  assert.equal(addSurahs(st, { firstSurah: 113, lastSurah: 114 }), st);
+  assert.throws(() => addSurahs(st, { firstSurah: 5, lastSurah: 2 }), RangeError);
+});
+test('added surahs appear in today\'s session once the plan was finished', () => {
+  let st = createState({ firstSurah: 112, lastSurah: 112, today: D });
+  st = markMemorised(st, st.queue[0], D);
+  assert.equal(buildSession(st, D).remainingNew, 0);
+  st = addSurahs(st, { firstSurah: 111, lastSurah: 111 });
+  assert.equal(buildSession(st, '2026-12-03').remainingNew, 1);
 });

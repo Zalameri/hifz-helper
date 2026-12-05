@@ -18,6 +18,7 @@ spaced repetition. Your data stays on your phone: there is no server, no account
 - **Overload guard:** if more than 10 units are waiting for revision, new memorisation is paused for the day so old material
   is not lost (`buildSession` in `src/plan.js`).
 - **Progress:** percentage of ayat in the plan, streak of consecutive active days, overdue and weak units.
+- **Extend the plan:** Settings → add more surahs after finishing; surahs already in the plan are skipped and progress is kept (`addSurahs`).
 - **Backup:** export/import the state as JSON from Settings.
 - **Demo data:** one tap fills a sample plan so you can see the app working.
 
@@ -25,7 +26,7 @@ spaced repetition. Your data stays on your phone: there is no server, no account
 No build step; the app itself has no dependencies (Playwright is a dev dependency used only by the browser test).
 ```bash
 npm start            # serves the folder at http://localhost:8080 (needs python3)
-npm test             # 33 tests with the built-in Node test runner (Node 20+)
+npm test             # 41 tests with the built-in Node test runner (Node 20+)
 npm ci && npx playwright install chromium && npm run e2e   # browser smoke test at 390px (needs Chromium)
 ```
 Any static file server works; the app is plain ES modules.
@@ -40,7 +41,7 @@ index.html, css/style.css, manifest.webmanifest, sw.js   PWA shell (RTL, 44px+ t
 src/surahs.js   114 surahs with ayah counts (test: 6236 total)
 src/dates.js    timezone-safe YYYY-MM-DD arithmetic
 src/sm2.js      scheduling function (pure, does not mutate its input)
-src/plan.js     splitting into units, daily session, streak, progress (pure functions)
+src/plan.js     splitting into units, adding surahs, daily session, streak, progress (pure functions)
 src/store.js    localStorage persistence with safe failure + JSON export/import
 src/reminder.js daily reminder rules (pure: due time, once a day, text)
 src/demo.js     sample state

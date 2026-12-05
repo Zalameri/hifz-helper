@@ -1,6 +1,6 @@
 import { SURAHS } from './surahs.js';
 import { todayLocal } from './dates.js';
-import { createState, buildSession, markMemorised, gradeReview, progress, unitLabel } from './plan.js';
+import { createState, addSurahs, buildSession, markMemorised, gradeReview, progress, unitLabel } from './plan.js';
 import { loadState, saveState, clearState, exportJson, importJson } from './store.js';
 import { demoState } from './demo.js';
 import { getReminder, isReminderDue, reminderText, withReminder, normalizeTime } from './reminder.js';
@@ -122,6 +122,21 @@ function reminderCard() {
       } }, label)] : []);
 }
 
+function addSurahsCard() {
+  const first = el('select', { id: 'add-first', 'aria-label': 'من سورة' }); surahOptions(first, 1);
+  const last = el('select', { id: 'add-last', 'aria-label': 'إلى سورة' }); surahOptions(last, 1);
+  return el('div', { class: 'card', id: 'add-surahs' }, el('h2', {}, 'إضافة سور للخطة'),
+    el('p', { class: 'mut' }, 'تُضاف في آخر الخطة بنفس حجم الوحدة. السور الموجودة في خطتك تُتجاهل ويبقى تقدمك كما هو.'),
+    el('label', {}, 'من سورة'), first, el('label', {}, 'إلى سورة'), last,
+    el('button', { class: 'main', onclick: () => {
+      const a = +first.value, b = +last.value;
+      if (a > b) { alert('اختاري سورة البداية قبل سورة النهاية'); return; }
+      const next = addSurahs(state, { firstSurah: a, lastSurah: b, direction: 'asc' });
+      if (next === state) { alert('كل هذه السور موجودة في خطتك'); return; }
+      commit(next); tab = 'today'; render();
+    } }, 'إضافة'));
+}
+
 function viewSettings() {
   const file = el('input', { type: 'file', accept: 'application/json', 'aria-label': 'استيراد نسخة احتياطية' });
   file.addEventListener('change', async () => {
@@ -129,6 +144,7 @@ function viewSettings() {
   });
   return el('section', {},
     reminderCard(),
+    addSurahsCard(),
     el('div', { class: 'card' }, el('h2', {}, 'نسخة احتياطية'), el('p', { class: 'mut' }, 'بياناتك على هذا الجوال فقط. صدّريها لتنقليها لجهاز آخر.'),
       el('button', { class: 'main', onclick: () => {
         const a = el('a', { href: URL.createObjectURL(new Blob([exportJson(state)], { type: 'application/json' })), download: 'hifz-helper-backup.json' });

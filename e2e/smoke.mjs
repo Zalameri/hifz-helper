@@ -54,6 +54,15 @@ try {
   await page.getByRole('button', { name: 'الإعدادات' }).click();
   assert.ok(await page.getByRole('button', { name: 'إيقاف التذكير' }).isVisible(), 'reminder setting survives a reload');
 
+  await page.getByRole('button', { name: 'التقدم' }).click();
+  const planBefore = await page.getByText('آية في الخطة').innerText();
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  await page.locator('#add-first').selectOption('1');
+  await page.locator('#add-last').selectOption('1');
+  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  await page.getByRole('button', { name: 'التقدم' }).click();
+  assert.notEqual(await page.getByText('آية في الخطة').innerText(), planBefore, 'adding a surah grows the plan');
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(overflow, false, 'no horizontal scroll at 390px');
   assert.deepEqual(errors, [], 'no console/page errors');

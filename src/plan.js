@@ -91,14 +91,36 @@ export function markMemorised(state, unit, today) {
   const id = unitId(unit);
   if (state.cards[id]) return state;
   const card = newCard({ ...unit, due: addDays(today, 1), learnedOn: today });
-  return bump({ ...state, cards: { ...state.cards, [id]: card } }, today, 'new');
+  const last = { type: 'new', id, prev: null, date: today };
+  return bump({ ...state, cards: { ...state.cards, [id]: card }, last }, today, 'new');
 }
 
 export function gradeReview(state, id, quality, today) {
   const card = state.cards[id];
   if (!card) throw new Error(`unknown card ${id}`);
-  const next = { ...state, cards: { ...state.cards, [id]: review(card, quality, today) } };
+  const last = { type: 'review', id, prev: card, date: today };
+  const next = { ...state, cards: { ...state.cards, [id]: review(card, quality, today) }, last };
   return bump(next, today, 'reviews');
+}
+
+// تراجع عن آخر إجراء فقط (ضغطة غلط على «حفظتها» أو على تقييم المراجعة). يرجّع البطاقة والعدّاد اليومي كما كانا.
+export function canUndo(state) {
+  const l = state.last;
+  if (!l || !state.cards[l.id] || !state.log[l.date]) return false;
+  return l.type === 'new' || (l.type === 'review' && typeof l.prev === 'object' && l.prev !== null);
+}
+
+export function undoLast(state) {
+  if (!canUndo(state)) return state;
+  const { last } = state;
+  const cards = { ...state.cards };
+  if (last.type === 'new') delete cards[last.id];
+  else cards[last.id] = last.prev;
+  const key = last.type === 'new' ? 'new' : 'reviews';
+  const day = state.log[last.date];
+  const log = { ...state.log, [last.date]: { ...day, [key]: Math.max(0, day[key] - 1) } };
+  const { last: _drop, ...rest } = state;
+  return { ...rest, cards, log };
 }
 
 // الأيام المتتالية التي فيها نشاط. لو ما سجّلتِ اليوم بعد، لا ينقطع الرقم حتى نهاية اليوم.

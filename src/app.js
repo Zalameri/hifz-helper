@@ -1,6 +1,6 @@
 import { SURAHS } from './surahs.js';
 import { todayLocal } from './dates.js';
-import { createState, addSurahs, buildSession, markMemorised, gradeReview, progress, unitLabel } from './plan.js';
+import { createState, addSurahs, buildSession, markMemorised, gradeReview, canUndo, undoLast, progress, unitLabel } from './plan.js';
 import { loadState, saveState, clearState, exportJson, importJson } from './store.js';
 import { demoState } from './demo.js';
 import { getReminder, isReminderDue, reminderText, withReminder, normalizeTime } from './reminder.js';
@@ -49,6 +49,9 @@ function viewSetup() {
 function viewToday() {
   const s = buildSession(state, today());
   const out = [];
+  if (canUndo(state) && state.last.date === today()) {
+    out.push(el('button', { id: 'undo', class: 'undo', onclick: () => commit(undoLast(state)) }, '↩︎ تراجع عن آخر إجراء'));
+  }
   if (s.newBlocked) out.push(el('div', { class: 'card warn' }, `عندك ${s.backlog} وحدات تنتظر المراجعة. أوقفنا الحفظ الجديد اليوم حتى تنتهي المراجعة، فالمحفوظ القديم أهم.`));
   if (s.newUnits.length) {
     out.push(el('h2', {}, 'حفظ جديد'));

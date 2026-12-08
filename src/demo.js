@@ -12,5 +12,6 @@ export function demoState(today) {
     const due = Object.entries(s.cards).filter(([, c]) => c.due <= day).slice(0, 4);
     for (const [id, c] of due) s = gradeReview(s, id, (c.reps + d) % 5 === 0 ? 2 : 4, day);
   }
-  return s;
+  const { last: _drop, ...clean } = s; // العينة ما فيها «تراجع»: هي بيانات جاهزة
+  return clean;
 }

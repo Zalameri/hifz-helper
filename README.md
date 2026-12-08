@@ -19,6 +19,7 @@ spaced repetition. Your data stays on your phone: there is no server, no account
   is not lost (`buildSession` in `src/plan.js`).
 - **Progress:** percentage of ayat in the plan, streak of consecutive active days, overdue and weak units.
 - **Extend the plan:** Settings → add more surahs after finishing; surahs already in the plan are skipped and progress is kept (`addSurahs`).
+- **Undo:** a mis-tap on "memorised" or on a review rating can be reverted with one button on the Today screen (last action only; `undoLast` in `src/plan.js` restores the old card and the daily counter).
 - **Backup:** export/import the state as JSON from Settings.
 - **Demo data:** one tap fills a sample plan so you can see the app working.
 
@@ -26,7 +27,7 @@ spaced repetition. Your data stays on your phone: there is no server, no account
 No build step; the app itself has no dependencies (Playwright is a dev dependency used only by the browser test).
 ```bash
 npm start            # serves the folder at http://localhost:8080 (needs python3)
-npm test             # 41 tests with the built-in Node test runner (Node 20+)
+npm test             # 44 tests with the built-in Node test runner (Node 20+)
 npm ci && npx playwright install chromium && npm run e2e   # browser smoke test at 390px (needs Chromium)
 ```
 Any static file server works; the app is plain ES modules.

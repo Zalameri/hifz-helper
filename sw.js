@@ -1,5 +1,5 @@
 // Service worker: يخزّن ملفات التطبيق فيفتح بدون إنترنت.
-const CACHE = 'hifz-helper-v2';
+const CACHE = 'hifz-helper-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon-192.png', 'icons/icon-512.png',
   'src/app.js', 'src/surahs.js', 'src/dates.js', 'src/sm2.js', 'src/plan.js', 'src/store.js', 'src/demo.js', 'src/reminder.js'];
 

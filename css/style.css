@@ -26,3 +26,4 @@ label { display: block; margin: 10px 0 2px; }
 select, input { width: 100%; }
 .empty { text-align: center; padding: 28px 8px; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button.undo { width: 100%; margin: 4px 0 8px; background: transparent; color: var(--ink); border: 1px dashed var(--line); }

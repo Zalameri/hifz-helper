@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addSurahs, splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
+import { addSurahs, dueCards, canUndo, undoLast, splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
 import { SURAHS } from '../src/surahs.js';
 import { demoState } from '../src/demo.js';
 
@@ -135,4 +135,36 @@ test('added surahs appear in today\'s session once the plan was finished', () =>
   assert.equal(buildSession(st, D).remainingNew, 0);
   st = addSurahs(st, { firstSurah: 111, lastSurah: 111 });
   assert.equal(buildSession(st, '2026-12-03').remainingNew, 1);
+});
+
+test('undoLast reverts a new memorisation: card removed and counter back to zero', () => {
+  const s0 = createState({ firstSurah: 112, lastSurah: 114, today: D });
+  const unit = buildSession(s0, D).newUnits[0];
+  const s1 = markMemorised(s0, unit, D);
+  assert.equal(Object.keys(s1.cards).length, 1);
+  const s2 = undoLast(s1);
+  assert.deepEqual(s2.cards, {});
+  assert.equal(s2.log[D].new, 0);
+  assert.equal(s2.last, undefined);
+  assert.equal(buildSession(s2, D).newUnits[0].surah, unit.surah); // the unit is offered again
+});
+test('undoLast reverts a review rating: the old card and counter come back', () => {
+  const s0 = demoState(D);
+  const { id } = dueCards(s0, D)[0];
+  const card = s0.cards[id];
+  const s1 = gradeReview(s0, id, 1, D);
+  assert.notDeepEqual(s1.cards[id], card);
+  const s2 = undoLast(s1);
+  assert.deepEqual(s2.cards[id], card);
+  assert.equal(s2.log[D].reviews, (s0.log[D]?.reviews ?? 0));
+});
+test('undoLast is one level only and does nothing without history or with a broken record', () => {
+  const s0 = demoState(D);
+  assert.equal(canUndo(s0), false);
+  assert.equal(undoLast(s0), s0);
+  const card = dueCards(s0, D)[0];
+  const once = undoLast(gradeReview(s0, card.id, 4, D));
+  assert.equal(canUndo(once), false);
+  assert.equal(canUndo({ ...s0, last: { type: 'review', id: card.id, prev: null, date: D } }), false);
+  assert.equal(canUndo({ ...s0, last: { type: 'new', id: 'x:1-2', date: D } }), false);
 });

@@ -40,6 +40,12 @@ try {
   const after = await page.locator('h2', { hasText: 'مراجعة' }).count() ? await page.locator('h2', { hasText: 'مراجعة' }).innerText() : 'مراجعة (0)';
   assert.equal(n(after), n(before) - 1, 'rating a review removes it from today list');
 
+  await page.locator('#undo').click();
+  const restored = await page.locator('h2', { hasText: 'مراجعة' }).innerText();
+  assert.equal(n(restored), n(before), 'undo brings the rated review back');
+  assert.equal(await page.locator('#undo').count(), 0, 'undo is one level only');
+  await page.getByRole('button', { name: 'جيدة' }).first().click();
+
   await page.getByRole('button', { name: 'التقدم' }).click();
   assert.ok(await page.getByText('آية في الخطة').isVisible(), 'progress screen shows ayah count');
 

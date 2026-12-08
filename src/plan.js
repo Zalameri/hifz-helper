@@ -135,6 +135,16 @@ export function streak(log, today) {
   return n;
 }
 
+// نشاط آخر 7 أيام (الأقدم أولًا، واليوم آخرًا): كم وحدة جديدة وكم مراجعة في كل يوم.
+export function weekActivity(log, today) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(today, i - 6);
+    const n = log[date]?.new ?? 0;
+    const r = log[date]?.reviews ?? 0;
+    return { date, new: n, reviews: r, total: n + r };
+  });
+}
+
 export function progress(state, today) {
   const cards = Object.values(state.cards);
   const ayahs = cards.reduce((s, c) => s + (c.to - c.from + 1), 0);

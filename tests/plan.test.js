@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addSurahs, dueCards, canUndo, undoLast, splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, unitLabel, unitId } from '../src/plan.js';
+import { addSurahs, dueCards, canUndo, undoLast, splitSurah, buildQueue, createState, buildSession, markMemorised, gradeReview, streak, progress, weekActivity, unitLabel, unitId } from '../src/plan.js';
 import { SURAHS } from '../src/surahs.js';
 import { demoState } from '../src/demo.js';
 
@@ -167,4 +167,22 @@ test('undoLast is one level only and does nothing without history or with a brok
   assert.equal(canUndo(once), false);
   assert.equal(canUndo({ ...s0, last: { type: 'review', id: card.id, prev: null, date: D } }), false);
   assert.equal(canUndo({ ...s0, last: { type: 'new', id: 'x:1-2', date: D } }), false);
+});
+
+test('weekActivity returns 7 days, oldest first, today last, zeros for empty days', () => {
+  const log = { '2026-12-02': { new: 1, reviews: 3 }, '2026-11-30': { new: 0, reviews: 2 }, '2026-11-20': { new: 5, reviews: 5 } };
+  const w = weekActivity(log, D);
+  assert.equal(w.length, 7);
+  assert.equal(w[0].date, '2026-11-26');
+  assert.equal(w[6].date, D);
+  assert.equal(w[6].total, 4);
+  assert.equal(w[4].total, 2);
+  assert.equal(w[5].total, 0);
+  assert.ok(!w.some((d) => d.date === '2026-11-20'));
+});
+
+test('weekActivity works with an empty log and does not change it', () => {
+  const log = {};
+  assert.deepEqual(weekActivity(log, D).map((d) => d.total), [0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(log, {});
 });

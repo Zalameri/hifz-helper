@@ -1,6 +1,6 @@
 import { SURAHS } from './surahs.js';
 import { todayLocal } from './dates.js';
-import { createState, addSurahs, buildSession, markMemorised, gradeReview, canUndo, undoLast, progress, unitLabel } from './plan.js';
+import { createState, addSurahs, buildSession, markMemorised, gradeReview, canUndo, undoLast, progress, weekActivity, unitLabel } from './plan.js';
 import { loadState, saveState, clearState, exportJson, importJson } from './store.js';
 import { demoState } from './demo.js';
 import { getReminder, isReminderDue, reminderText, withReminder, normalizeTime } from './reminder.js';
@@ -72,12 +72,26 @@ function viewToday() {
   return el('section', {}, out);
 }
 
+function weekCard() {
+  const days = weekActivity(state.log, today());
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const names = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const cols = days.map((d) => el('div', { class: 'wk' },
+    el('span', { class: 'wk-n' }, String(d.total)),
+    el('i', { style: `height:${Math.round((d.total / max) * 100)}%` }),
+    el('span', { class: 'wk-d' }, names[new Date(d.date + 'T00:00:00').getDay()])));
+  const sum = days.reduce((s, d) => s + d.total, 0);
+  return el('div', { class: 'card', role: 'img', 'aria-label': `نشاط آخر 7 أيام: ${sum} إجراء` },
+    el('div', { class: 'mut' }, 'آخر 7 أيام (جديد + مراجعة)'), el('div', { class: 'week' }, cols));
+}
+
 function viewProgress() {
   const p = progress(state, today());
   return el('section', {},
     el('div', { class: 'card' }, el('div', { class: 'unit' }, `${p.percent}%`), el('div', { class: 'bar' }, el('i', { style: `width:${p.percent}%` })),
       el('p', { class: 'mut' }, `${p.ayahs} من ${p.totalAyahs} آية في الخطة (${p.units} من ${p.totalUnits} وحدة)`)),
     el('div', { class: 'card' }, `الأيام المتتالية: ${p.streak}`),
+    weekCard(),
     el('div', { class: 'card' }, `مراجعات متأخرة: ${p.overdue} · وحدات ضعيفة: ${p.weak}`),
     el('div', { class: 'card' }, `بهذا الإيقاع تنتهي الخطة بعد حوالي ${p.daysToFinish} يومًا (تقدير: مع استمرار الحفظ الجديد يوميًا).`));
 }

@@ -48,6 +48,7 @@ try {
 
   await page.getByRole('button', { name: 'التقدم' }).click();
   assert.ok(await page.getByText('آية في الخطة').isVisible(), 'progress screen shows ayah count');
+  assert.ok(await page.getByText('آخر 7 أيام').isVisible(), 'progress screen shows the 7-day chart');
 
   await page.reload();
   await page.getByRole('button', { name: 'التقدم' }).click();

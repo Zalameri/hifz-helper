@@ -27,3 +27,8 @@ select, input { width: 100%; }
 .empty { text-align: center; padding: 28px 8px; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 button.undo { width: 100%; margin: 4px 0 8px; background: transparent; color: var(--ink); border: 1px dashed var(--line); }
+
+.week { display: flex; align-items: flex-end; gap: 6px; height: 110px; margin-top: 8px; }
+.wk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 12px; color: var(--mut); }
+.wk > i { display: block; width: 70%; min-height: 3px; background: var(--g2); border-radius: 6px 6px 0 0; }
+.wk-n { margin-bottom: 2px; }
